@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SchedWitness</title>
+<style>
+:root{font:15px/1.5 system-ui,sans-serif;color:#d9e4ee;background:#101820;color-scheme:dark}
+*{box-sizing:border-box}body{margin:0}header,main{max-width:1240px;margin:auto;padding:22px clamp(16px,4vw,48px)}
+header{border-bottom:1px solid #334856;display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:12px}
+h1,h2,h3,p{margin:0 0 .6rem}h1{font-size:1.7rem}h2{font-size:1.2rem}h3{font-size:1rem;color:#94c1db}
+.muted{color:#a8bdcb}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px}
+.panel{background:#17232c;border:1px solid #344854;border-radius:10px;padding:16px;margin-bottom:17px}
+label{display:block;font-weight:650;margin-bottom:8px}label span{display:block}input,select,button{padding:7px 10px;color:inherit;background:#101820;border:1px solid #567380;border-radius:6px}
+button{cursor:pointer;font-weight:650}button.primary{background:#6ae4c3;color:#102522;border-color:#6ae4c3}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #79f3d2;outline-offset:3px}
+.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:10px}
+canvas{width:100%;height:130px;background:#0e171f;border:1px solid #334856}table{width:100%;border-collapse:collapse}
+td,th{padding:.55rem;text-align:left;border-bottom:1px solid #334856}pre{overflow:auto;max-height:14rem;white-space:pre-wrap;color:#c8eedd}
+.scroll{overflow:auto;max-height:24rem}code{overflow-wrap:anywhere}.compact{width:115px}
+</style>
+<script src="/workbench.js" defer></script>
+</head>
+<body>
+<header><h1>SchedWitness</h1><div class="muted">Real-Time Diagnostic Intelligence</div></header>
+<main>
+<form id="capture" class="panel">
+  <h2>Import traceprinter output</h2>
+  <div class="grid">
+    <label>Candidate trace <input id="candidate" type="file" accept=".txt,.log,text/plain" required></label>
+    <label>Baseline trace <input id="baseline" type="file" accept=".txt,.log,text/plain"></label>
+    <label><span>Candidate provenance</span><select id="candidateProvenance">
+      <option value="unverified">Unverified</option><option value="synthetic">Synthetic</option>
+      <option value="historical">Historical</option><option value="native-declared">Native, operator-declared</option>
+    </select></label>
+    <label><span>Baseline provenance</span><select id="baselineProvenance">
+      <option value="unverified">Unverified</option><option value="synthetic">Synthetic</option>
+      <option value="historical">Historical</option><option value="native-declared">Native, operator-declared</option>
+    </select></label>
+    <label>Scheduling budget (µs) <input class="compact" id="budget" type="number" min="1" value="925"></label>
+    <label>p95 regression tolerance (µs) <input class="compact" id="tolerance" type="number" min="0" value="200" required></label>
+    <label>Reported lost events · candidate / baseline
+      <span><input class="compact" id="candidateLoss" aria-label="Candidate loss" type="number" min="0">
+      <input class="compact" id="baselineLoss" aria-label="Baseline loss" type="number" min="0"></span></label>
+  </div>
+  <label><input id="ids" type="checkbox"> Check export continuity when event IDs are known to be sequential</label>
+  <label><input id="comparable" type="checkbox"> I checked that workloads, capture settings and thread mappings match</label>
+  <div class="actions"><button id="run" type="submit" class="primary">Analyze trace</button>
+    <label>Synthetic scenario <select id="demoScenario">
+      <option value="injected">Isolated waits</option>
+      <option value="degraded">Sustained degradation</option>
+      <option value="burst">Transient burst</option>
+      <option value="integrity">Compromised trace</option>
+    </select></label>
+    <button id="demo" type="button">Run synthetic demo</button><button id="export" type="button" disabled>Export JSON</button>
+    <span id="status" role="status"></span></div>
+</form>
+<div id="results" hidden>
+  <section class="panel"><h2>Run comparison</h2><div id="metric" class="grid"></div><p id="verdict"></p>
+    <div id="adaptive"></div></section>
+  <section class="panel"><h2>Thread timeline</h2>
+    <div class="actions"><label>Run <select id="runSelect"></select></label><label>PID / TID <select id="thread"></select></label>
+    <label>Recording CPU <select id="cpu"></select></label><label>First event <input id="start" type="range" min="0" value="0"></label></div>
+    <canvas id="timeline" width="1000" height="130" aria-label="Timeline · select an event below for evidence"></canvas>
+    <label>Evidence event <select id="event"></select></label><pre id="source"></pre>
+    <p class="muted" id="units"></p>
+  </section>
+  <section class="panel" id="evidencePanel"><h2>Evidence</h2><p id="integrity"></p><div id="episodes"></div></section>
+  <section class="panel"><h2>Diagnostics</h2><div class="scroll">
+    <table><thead><tr><th>Finding</th><th>Trace lines</th><th>Next check</th></tr></thead><tbody id="diagnostics"></tbody></table>
+  </div></section>
+  <section class="panel muted"><h2>Limits</h2><p id="limits"></p><p>Source order supports placement observations. Application deadlines and priority inversion require additional events. Input provenance is declared by the operator.</p></section>
+</div>
+</main>
+</body>
+</html>
